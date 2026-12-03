@@ -1,0 +1,1332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>CIPP/E Hardcore Simulator</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='[http://www.w3.org/2000/svg](http://www.w3.org/2000/svg)' viewBox='0 0 192 192'><rect width='192' height='192' rx='36' fill='%232563eb'/><text x='50%' y='54%' dominant-baseline='middle' text-anchor='middle' font-family='sans-serif' font-weight='bold' font-size='64' fill='white'>EU</text></svg>" />
+  <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22CIPP%2FE%20Hardcore%20Simulator%22%2C%22short_name%22%3A%22CIPP%2FE%20Prep%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230f172a%22%2C%22theme_color%22%3A%22%230f172a%22%7D" />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-soft: rgba(59, 130, 246, 0.16);
+      --success: #10b981;
+      --success-soft: rgba(16, 185, 129, 0.16);
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.16);
+      --warning: #f59e0b;
+      --radius: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding-bottom: 74px;
+    }
+
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(15, 23, 42, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--surface-2);
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .header-title { display: flex; align-items: center; gap: 8px; }
+    .header-title h1 { font-size: 1.08rem; font-weight: 700; letter-spacing: -0.2px; }
+
+    .badge {
+      background: var(--surface-2);
+      color: #93c5fd;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 99px;
+    }
+
+    .timer {
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      font-size: 0.95rem;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: var(--surface);
+      border: 1px solid var(--primary);
+    }
+    .timer.urgent { border-color: var(--danger); color: var(--danger); }
+
+    .app-main { padding: 14px; max-width: 740px; width: 100%; margin: 0 auto; flex: 1; }
+    .view { display: none; }
+    .view.active { display: block; }
+    .hidden { display: none !important; }
+
+    .card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    h2 { font-size: 1.08rem; margin-bottom: 12px; }
+    h3 { font-size: 0.82rem; margin-bottom: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; }
+
+    .field-label { display: block; font-size: 0.82rem; color: var(--muted); margin: 11px 0 5px; }
+    .input {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--surface-2);
+      border-radius: 9px;
+      padding: 11px 12px;
+      font-size: 16px; /* Prevents mobile zoom */
+    }
+    .textarea { font-family: monospace; font-size: 0.82rem; resize: vertical; margin-bottom: 10px; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+
+    .toggle-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 12px;
+      padding: 10px 12px;
+      background: var(--bg);
+      border-radius: 9px;
+      font-size: 0.88rem;
+    }
+    .toggle-row input { width: 18px; height: 18px; accent-color: var(--primary); }
+
+    .preset-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 16px; }
+    .btn-chip {
+      flex: 1;
+      min-width: 95px;
+      background: var(--bg);
+      color: var(--muted);
+      border: 1px solid var(--surface-2);
+      border-radius: 8px;
+      padding: 8px 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-chip:active { border-color: var(--primary); color: var(--text); }
+
+    .btn-primary, .btn-secondary, .btn-danger {
+      border: none;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 0.94rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:disabled { opacity: 0.38; cursor: not-allowed; }
+    .btn-secondary { background: var(--surface-2); color: var(--text); }
+    .btn-danger { background: var(--danger-soft); color: var(--danger); border: 1px solid var(--danger); }
+    .btn-sm { padding: 6px 10px; font-size: 0.78rem; border-radius: 7px; }
+    .full-width { width: 100%; }
+    .file-btn { display: flex; align-items: center; justify-content: center; }
+
+    .mini-summary { display: flex; justify-content: space-between; text-align: center; gap: 8px; }
+    .stat-pill { flex: 1; background: var(--bg); padding: 10px 6px; border-radius: 9px; }
+    .stat-label { display: block; font-size: 0.72rem; color: var(--muted); margin-bottom: 3px; }
+
+    /* QUIZ */
+    .quiz-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 0.86rem; color: var(--muted); }
+    .quiz-actions { display: flex; align-items: center; gap: 8px; }
+    .btn-icon {
+      background: var(--surface);
+      border: 1px solid var(--surface-2);
+      color: var(--warning);
+      font-size: 1.1rem;
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .progress-bar { height: 6px; background: var(--surface-2); border-radius: 99px; overflow: hidden; margin-bottom: 12px; }
+    #quiz-progress-fill { height: 100%; background: var(--primary); width: 0%; transition: width 0.2s ease; }
+
+    .exam-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+      padding: 10px;
+      background: var(--surface);
+      border-radius: 10px;
+    }
+    .grid-num {
+      width: 32px;
+      height: 32px;
+      border-radius: 7px;
+      border: 1px solid var(--surface-2);
+      background: var(--bg);
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .grid-num.answered { background: var(--primary-soft); border-color: var(--primary); color: var(--text); }
+    .grid-num.flagged { border-color: var(--warning); color: var(--warning); }
+    .grid-num.current { outline: 2px solid #fff; }
+
+    .meta-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+    .tag { font-size: 0.72rem; background: var(--primary-soft); color: #93c5fd; padding: 4px 8px; border-radius: 6px; font-weight: 600; }
+    .tag-muted { background: var(--bg); color: var(--muted); }
+
+    .scenario-box {
+      background: var(--bg);
+      border-left: 3px solid var(--primary);
+      padding: 11px 12px;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      line-height: 1.48;
+      color: #cbd5e1;
+      margin-bottom: 12px;
+    }
+
+    .question-text { font-size: 0.98rem; font-weight: 600; line-height: 1.45; margin-bottom: 14px; }
+
+    .options-list { display: flex; flex-direction: column; gap: 9px; margin-bottom: 14px; }
+    .option-row { display: flex; gap: 6px; align-items: stretch; }
+    .option-btn {
+      flex: 1;
+      text-align: left;
+      background: var(--bg);
+      color: var(--text);
+      border: 1.5px solid var(--surface-2);
+      border-radius: 10px;
+      padding: 12px 13px;
+      font-size: 0.91rem;
+      line-height: 1.4;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .option-btn.selected { border-color: var(--primary); background: var(--primary-soft); }
+    .option-btn.correct { border-color: var(--success); background: var(--success-soft); }
+    .option-btn.wrong { border-color: var(--danger); background: var(--danger-soft); }
+    .option-btn.struck { opacity: 0.42; text-decoration: line-through; }
+
+    .strike-btn {
+      width: 34px;
+      background: var(--bg);
+      border: 1px solid var(--surface-2);
+      border-radius: 9px;
+      color: var(--muted);
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .strike-btn:active { color: var(--danger); border-color: var(--danger); }
+
+    .feedback-box {
+      margin-top: 14px;
+      padding: 13px;
+      border-radius: 10px;
+      background: var(--bg);
+      border: 1px solid var(--surface-2);
+    }
+    .feedback-box.is-correct { border-color: var(--success); }
+    .feedback-box.is-wrong { border-color: var(--danger); }
+    .feedback-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 6px; }
+    .ref-badge { font-size: 0.74rem; background: var(--surface-2); color: #e2e8f0; padding: 3px 8px; border-radius: 6px; font-weight: 600; }
+    #fb-explanation { font-size: 0.89rem; line-height: 1.46; color: #e2e8f0; margin-bottom: 12px; }
+
+    /* RESULTS & BANK */
+    .result-banner {
+      text-align: center;
+      padding: 18px 12px;
+      border-radius: 12px;
+      margin-bottom: 14px;
+    }
+    .result-banner.pass { background: var(--success-soft); border: 1px solid var(--success); }
+    .result-banner.fail { background: var(--danger-soft); border: 1px solid var(--danger); }
+    .result-score { font-size: 2.1rem; font-weight: 800; margin: 4px 0; }
+
+    .review-item {
+      background: var(--bg);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+      border-left: 3px solid var(--surface-2);
+      font-size: 0.87rem;
+      line-height: 1.45;
+    }
+    .review-item.rev-wrong { border-left-color: var(--danger); }
+    .review-item.rev-correct { border-left-color: var(--success); }
+    .review-meta { display: flex; justify-content: space-between; gap: 6px; margin-bottom: 6px; font-size: 0.74rem; color: var(--muted); }
+    .review-ans { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--surface-2); color: #cbd5e1; }
+
+    /* STATS */
+    .kpi-box { background: var(--bg); padding: 12px; border-radius: 10px; text-align: center; }
+    .kpi-box strong { font-size: 1.3rem; }
+    .domain-row { margin-bottom: 12px; }
+    .domain-row-top { display: flex; justify-content: space-between; gap: 8px; font-size: 0.82rem; margin-bottom: 4px; }
+    .domain-bar-bg { height: 8px; background: var(--bg); border-radius: 99px; overflow: hidden; }
+    .domain-bar-fill { height: 100%; border-radius: 99px; }
+
+    .history-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 9px 0;
+      border-bottom: 1px solid var(--surface-2);
+      font-size: 0.84rem;
+    }
+    .history-item:last-child { border-bottom: none; }
+
+    .helper-text { font-size: 0.83rem; color: var(--muted); margin-bottom: 10px; line-height: 1.42; }
+    .status-msg { margin-top: 10px; font-size: 0.84rem; font-weight: 600; }
+
+    /* BOTTOM NAV */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 60px;
+      background: var(--surface);
+      border-top: 1px solid var(--surface-2);
+      display: flex;
+      z-index: 20;
+    }
+    .nav-btn {
+      flex: 1;
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .nav-btn.active { color: var(--primary); border-top: 2px solid var(--primary); }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-title">
+      <h1>CIPP/E Simulator</h1>
+      <span id="pool-badge" class="badge">0 Qs</span>
+    </div>
+    <div id="quiz-timer" class="timer hidden">00:00</div>
+  </header>
+
+  <main class="app-main">
+    <!-- VIEW 1: SETUP -->
+    <section id="view-setup" class="view active">
+      <div class="card">
+        <h2>Configure Simulation</h2>
+
+        <div class="grid-2">
+          <div>
+            <label class="field-label" for="cfg-engine">Feedback Mode</label>
+            <select id="cfg-engine" class="input">
+              <option value="study">Study (Instant Feedback)</option>
+              <option value="exam">Real Exam (End Grading)</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="cfg-mode">Question Pool</label>
+            <select id="cfg-mode" class="input">
+              <option value="smart">Smart Drill (Weakest)</option>
+              <option value="random">Random Mix</option>
+              <option value="wrong">Mistakes Only</option>
+              <option value="bookmarked">Bookmarked Only</option>
+            </select>
+          </div>
+        </div>
+
+        <label class="field-label" for="cfg-domain">Body of Knowledge Domain</label>
+        <select id="cfg-domain" class="input">
+          <option value="ALL">All Domains</option>
+        </select>
+
+        <div class="grid-2">
+          <div>
+            <label class="field-label" for="cfg-count">Questions</label>
+            <input id="cfg-count" type="number" class="input" min="1" max="500" value="20" />
+          </div>
+          <div>
+            <label class="field-label" for="cfg-time">Timer (min, 0=Off)</label>
+            <input id="cfg-time" type="number" class="input" min="0" max="300" value="30" />
+          </div>
+        </div>
+
+        <label class="toggle-row">
+          <span>Shuffle answer options (A/B/C/D)</span>
+          <input id="cfg-shuffle-opts" type="checkbox" checked />
+        </label>
+
+        <div class="preset-row">
+          <button type="button" class="btn-chip" data-q="10" data-t="15">Quick (10Q / 15m)</button>
+          <button type="button" class="btn-chip" data-q="45" data-t="75">Half (45Q / 75m)</button>
+          <button type="button" class="btn-chip" data-q="90" data-t="150">IAPP (90Q / 150m)</button>
+        </div>
+
+        <button id="btn-start" class="btn-primary full-width">Start Simulation</button>
+      </div>
+
+      <div class="card mini-summary">
+        <div class="stat-pill">
+          <span class="stat-label">Readiness</span>
+          <strong id="home-readiness">0%</strong>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">Mastered</span>
+          <strong id="home-mastered">0 / 0</strong>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">Sessions</span>
+          <strong id="home-sessions">0</strong>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: QUIZ -->
+    <section id="view-quiz" class="view">
+      <div class="quiz-top">
+        <span id="quiz-progress-text">Question 1 / 20</span>
+        <div class="quiz-actions">
+          <button id="btn-grid-toggle" class="btn-secondary btn-sm hidden">Grid</button>
+          <button id="btn-bookmark" class="btn-icon" title="Bookmark / Flag">☆</button>
+          <button id="btn-quit" class="btn-danger btn-sm">End</button>
+        </div>
+      </div>
+      <div class="progress-bar"><div id="quiz-progress-fill"></div></div>
+      <div id="exam-grid" class="exam-grid hidden"></div>
+
+      <div class="card">
+        <div class="meta-row">
+          <span id="q-domain" class="tag">Domain</span>
+          <span id="q-id" class="tag tag-muted">ID</span>
+        </div>
+
+        <div id="q-scenario" class="scenario-box hidden"></div>
+        <p id="q-text" class="question-text"></p>
+
+        <div id="q-options" class="options-list"></div>
+
+        <!-- Study Mode Controls -->
+        <button id="btn-confirm" class="btn-primary full-width" disabled>Confirm Answer</button>
+
+        <!-- Real Exam Mode Controls -->
+        <div id="exam-nav-row" class="grid-2 hidden">
+          <button id="btn-exam-prev" class="btn-secondary">← Previous</button>
+          <button id="btn-exam-next" class="btn-primary">Next →</button>
+        </div>
+
+        <!-- Instant Feedback Box (Study Mode) -->
+        <div id="q-feedback" class="feedback-box hidden">
+          <div class="feedback-header">
+            <strong id="fb-status"></strong>
+            <span id="fb-ref" class="ref-badge"></span>
+          </div>
+          <p id="fb-explanation"></p>
+          <button id="btn-next" class="btn-primary full-width">Next Question →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: RESULTS -->
+    <section id="view-results" class="view">
+      <div class="card">
+        <div id="res-banner" class="result-banner">
+          <div id="res-verdict" style="font-weight:700; font-size:0.9rem;"></div>
+          <div id="res-score" class="result-score">0%</div>
+          <div id="res-sub" style="font-size:0.84rem; color:#cbd5e1;"></div>
+        </div>
+
+        <div class="grid-2" style="margin-bottom:14px;">
+          <div class="kpi-box">
+            <span class="stat-label">Avg Pace</span>
+            <strong id="res-pace">0s / Q</strong>
+          </div>
+          <div class="kpi-box">
+            <span class="stat-label">IAPP Target</span>
+            <strong>≤ 100s / Q</strong>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <button id="btn-res-home" class="btn-primary">New Simulation</button>
+          <button id="btn-res-stats" class="btn-secondary">View Analytics</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Session Review</h3>
+        <div id="res-review-list"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 4: BANK / PASSIVE STUDY -->
+    <section id="view-bank" class="view">
+      <div class="card">
+        <h2>Question Bank & Passive Review</h2>
+        <input id="bank-search" type="search" class="input" placeholder="Search keyword, article (e.g. Art. 30, RoPA)..." style="margin-bottom:10px;" />
+        <select id="bank-filter" class="input">
+          <option value="all">All Questions</option>
+          <option value="wrong">Previously Missed</option>
+          <option value="bookmarked">Bookmarked</option>
+        </select>
+      </div>
+      <div id="bank-list"></div>
+    </section>
+
+    <!-- VIEW 5: STATS -->
+    <section id="view-stats" class="view">
+      <div class="card">
+        <h2>Preparation Analytics</h2>
+        <div class="grid-2">
+          <div class="kpi-box">
+            <span class="stat-label">Overall Accuracy</span>
+            <strong id="st-accuracy">0%</strong>
+          </div>
+          <div class="kpi-box">
+            <span class="stat-label">Total Answered</span>
+            <strong id="st-total">0</strong>
+          </div>
+          <div class="kpi-box">
+            <span class="stat-label">Bank Coverage</span>
+            <strong id="st-seen">0%</strong>
+          </div>
+          <div class="kpi-box">
+            <span class="stat-label">Target Pass</span>
+            <strong>≥ 75%</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Accuracy by Domain</h3>
+        <div id="domain-stats-list"></div>
+      </div>
+
+      <div class="card">
+        <h3>Recent Simulations</h3>
+        <div id="session-history-list"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 6: DATABASE & BACKUP -->
+    <section id="view-db" class="view">
+      <div class="card">
+        <h2>Import Question Batch (JSON)</h2>
+        <p class="helper-text">Paste a JSON batch directly from chat (markdown code fences are stripped automatically) or upload a .json file. Same IDs are updated without duplicates.</p>
+        <textarea id="import-json-text" class="input textarea" rows="6" placeholder='[{"id": "GDPR-006", "domain": "...", ...}]'></textarea>
+        <div class="grid-2">
+          <button id="btn-import-paste" class="btn-primary">Import Pasted JSON</button>
+          <label class="btn-secondary file-btn">
+            Upload .json File
+            <input id="import-json-file" type="file" accept=".json" hidden />
+          </label>
+        </div>
+        <p id="import-status" class="status-msg"></p>
+      </div>
+
+      <div class="card">
+        <h2>Backup & Maintenance</h2>
+        <div class="grid-2">
+          <button id="btn-export-backup" class="btn-secondary">Export Backup</button>
+          <label class="btn-secondary file-btn">
+            Restore Backup
+            <input id="import-backup-file" type="file" accept=".json" hidden />
+          </label>
+        </div>
+        <div class="grid-2" style="margin-top:10px;">
+          <button id="btn-reset-stats" class="btn-danger">Reset Stats Only</button>
+          <button id="btn-reset-all" class="btn-danger">Factory Reset</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-target="view-setup">Simulate</button>
+    <button class="nav-btn" data-target="view-bank">Bank</button>
+    <button class="nav-btn" data-target="view-stats">Stats</button>
+    <button class="nav-btn" data-target="view-db">Database</button>
+  </nav>
+
+  <script>
+    const STORAGE_KEYS = {
+      QUESTIONS: 'cippe_sim_v2_questions',
+      STATS: 'cippe_sim_v2_stats'
+    };
+
+    // Embedded GDPR starter bank (5 verified high-difficulty items)
+    const DEFAULT_QUESTIONS = [
+      {
+        id: "GDPR-001",
+        domain: "II. European Data Protection Law and Regulation",
+        difficulty: "Hard",
+        scenario: "A specialized B2B software startup established in Milan employs 45 full-time staff. It processes standard business contact details (name, work email, job title) of prospective EU clients daily for its ongoing CRM and sales pipeline. It does not process any Article 9 or Article 10 data.",
+        question: "Is the startup exempt from the obligation to maintain a Record of Processing Activities (RoPA) under Article 30 GDPR?",
+        options: [
+          "Yes, because it employs fewer than 250 persons and does not process special categories of data.",
+          "No, because the processing is not occasional, which disqualifies the SME derogation.",
+          "Yes, provided that the startup's Data Protection Officer documents the exemption in writing.",
+          "No, because all B2B marketing activities are automatically classified as high-risk processing."
+        ],
+        answerIndex: 1,
+        explanation: "The <250 employees derogation does not apply if the processing is 'not occasional', likely to result in a risk, or involves Art. 9/10 data. Daily CRM processing is regular, so a RoPA is mandatory.",
+        reference: "Art. 30(5) GDPR"
+      },
+      {
+        id: "GDPR-002",
+        domain: "II. European Data Protection Law and Regulation",
+        difficulty: "Hard",
+        scenario: "A fintech controller suffers a ransomware attack resulting in the exfiltration of 10,000 customer payment and ID records. Prior to the attack, the database had been encrypted using state-of-the-art AES-256 encryption, and the decryption keys were stored separately and remained uncompromised.",
+        question: "Which combination of obligations applies to the controller regarding notification and communication of this personal data breach?",
+        options: [
+          "Must notify the supervisory authority within 72 hours and communicate to data subjects without undue delay.",
+          "Exempt from notifying the supervisory authority, communicating to data subjects, and documenting the breach.",
+          "Exempt from communicating to data subjects because the data is unintelligible to unauthorized parties, but must still document the breach internally.",
+          "Must communicate to data subjects via public announcement, while notification to the supervisory authority is optional."
+        ],
+        answerIndex: 2,
+        explanation: "Encryption rendering data unintelligible exempts the controller from communicating the breach to data subjects (and may make risk unlikely for SA notification). However, the obligation to document all breaches internally remains absolute.",
+        reference: "Art. 33(1), Art. 33(5) & Art. 34(3)(a) GDPR"
+      },
+      {
+        id: "GDPR-003",
+        domain: "II. European Data Protection Law and Regulation",
+        difficulty: "Hard",
+        scenario: "A retail group with its main establishment in France operates local subsidiaries in Spain and Italy. A complaint is lodged with the Italian Supervisory Authority regarding CCTV monitoring used exclusively inside a single warehouse in Turin, affecting only local Italian employees.",
+        question: "Under the GDPR cooperation rules, what is the exact timeframe within which the French Lead Supervisory Authority must decide whether to handle this local case?",
+        options: [
+          "Within 72 hours of being informed by the Italian authority.",
+          "Within two weeks of receiving the draft decision.",
+          "Within three weeks of being informed by the Italian authority.",
+          "Within one month, extendable by two further months for complex cases."
+        ],
+        answerIndex: 2,
+        explanation: "For purely local cases handled in derogation from the One-Stop-Shop, the local SA must inform the Lead SA without delay, and the Lead SA has exactly three weeks to decide whether to take over the case.",
+        reference: "Art. 56(2) & Art. 56(3) GDPR"
+      },
+      {
+        id: "GDPR-004",
+        domain: "II. European Data Protection Law and Regulation",
+        difficulty: "Hard",
+        scenario: "An EU health-tech insurer deploys a fully automated underwriting algorithm that rejects or accepts policy applications without human intervention, relying in part on applicants' medical history data.",
+        question: "Under Article 22(4) GDPR, which Article 9(2) exceptions allow solely automated decision-making with legal or similarly significant effects to be based on special categories of personal data?",
+        options: [
+          "Explicit consent (Art. 9(2)(a)) or necessity for entering into a contract (Art. 6(1)(b)).",
+          "Explicit consent (Art. 9(2)(a)) or substantial public interest (Art. 9(2)(g)), with suitable safeguards.",
+          "Explicit consent (Art. 9(2)(a)), vital interests (Art. 9(2)(c)), or medical diagnosis (Art. 9(2)(h)).",
+          "Any of the ten derogations listed in Article 9(2), provided human intervention is available upon request."
+        ],
+        answerIndex: 1,
+        explanation: "Article 22(4) strictly prohibits automated decisions under Art. 22(2) based on Art. 9(1) data unless Art. 9(2)(a) (explicit consent) or Art. 9(2)(g) (substantial public interest) applies AND suitable safeguards are in place.",
+        reference: "Art. 22(4) GDPR"
+      },
+      {
+        id: "GDPR-005",
+        domain: "II. European Data Protection Law and Regulation",
+        difficulty: "Hard",
+        scenario: "A German industrial controller needs to make a one-off transfer of HR files for 12 employees to a non-adequate third country. Neither SCCs, BCRs, nor any of the standard Article 49(1)(a)-(g) derogations apply, so it relies on the residual 'compelling legitimate interests' derogation.",
+        question: "In addition to assessing all circumstances, providing suitable safeguards, and informing the data subjects, what mandatory action must the controller take?",
+        options: [
+          "Obtain prior written authorization from the European Data Protection Board.",
+          "Inform the competent supervisory authority of the transfer and document the assessment in its RoPA.",
+          "Obtain explicit consent from at least a majority of the 12 affected employees.",
+          "Publish a public notice of the transfer on its corporate website for 30 days."
+        ],
+        answerIndex: 1,
+        explanation: "Under the second subparagraph of Art. 49(1) and Art. 49(6), the controller must inform the supervisory authority (prior authorization is not required) and document the assessment and safeguards in its Art. 30 records.",
+        reference: "Art. 49(1) subpara. 2 & Art. 49(6) GDPR"
+      }
+    ];
+
+    let questionBank = [];
+    let stats = { answered: {}, sessions: [] };
+    let quiz = null;
+
+    // --- INIT ---
+    document.addEventListener('DOMContentLoaded', () => {
+      loadData();
+      bindEvents();
+      refreshUI();
+    });
+
+    function esc(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function loadData() {
+      try {
+        const savedQ = localStorage.getItem(STORAGE_KEYS.QUESTIONS);
+        questionBank = savedQ ? JSON.parse(savedQ) : [];
+      } catch { questionBank = []; }
+
+      if (questionBank.length === 0) {
+        questionBank = [...DEFAULT_QUESTIONS];
+        localStorage.setItem(STORAGE_KEYS.QUESTIONS, JSON.stringify(questionBank));
+      }
+
+      try {
+        const savedS = localStorage.getItem(STORAGE_KEYS.STATS);
+        stats = savedS ? JSON.parse(savedS) : { answered: {}, sessions: [] };
+      } catch { stats = { answered: {}, sessions: [] }; }
+    }
+
+    function saveQuestions() {
+      localStorage.setItem(STORAGE_KEYS.QUESTIONS, JSON.stringify(questionBank));
+    }
+
+    function saveStats() {
+      localStorage.setItem(STORAGE_KEYS.STATS, JSON.stringify(stats));
+    }
+
+    function mergeQuestions(rawBatch) {
+      if (!Array.isArray(rawBatch)) throw new Error('JSON must be an array [ ... ] of question objects.');
+      const map = new Map(questionBank.map(q => [q.id, q]));
+      let added = 0, updated = 0, skipped = 0;
+
+      for (const q of rawBatch) {
+        if (!q || !q.id || !q.question || !Array.isArray(q.options) || q.options.length < 2 || typeof q.answerIndex !== 'number') {
+          skipped++;
+          continue;
+        }
+        if (map.has(q.id)) updated++; else added++;
+        map.set(q.id, {
+          id: String(q.id).trim(),
+          domain: q.domain || 'General CIPP/E',
+          difficulty: q.difficulty || 'Hard',
+          scenario: q.scenario || '',
+          question: String(q.question).trim(),
+          options: q.options.map(String),
+          answerIndex: q.answerIndex,
+          explanation: q.explanation || '',
+          reference: q.reference || 'GDPR'
+        });
+      }
+
+      questionBank = Array.from(map.values());
+      saveQuestions();
+      refreshUI();
+      return { added, updated, skipped };
+    }
+
+    // --- EVENTS ---
+    function bindEvents() {
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (quiz && quiz.active) {
+            if (!confirm('Leave current simulation? Progress in this session will be lost.')) return;
+            stopTimer();
+            quiz.active = false;
+          }
+          switchView(btn.dataset.target);
+        });
+      });
+
+      document.querySelectorAll('.btn-chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+          document.getElementById('cfg-count').value = chip.dataset.q;
+          document.getElementById('cfg-time').value = chip.dataset.t;
+        });
+      });
+
+      document.getElementById('btn-start').addEventListener('click', startQuiz);
+      document.getElementById('btn-confirm').addEventListener('click', confirmStudyAnswer);
+      document.getElementById('btn-next').addEventListener('click', nextStudyQuestion);
+      document.getElementById('btn-exam-prev').addEventListener('click', () => moveExamIndex(-1));
+      document.getElementById('btn-exam-next').addEventListener('click', () => {
+        if (quiz.index === quiz.items.length - 1) {
+          if (confirm('Submit your exam now and grade all answers?')) finishQuiz(false);
+        } else {
+          moveExamIndex(1);
+        }
+      });
+      document.getElementById('btn-grid-toggle').addEventListener('click', () => {
+        document.getElementById('exam-grid').classList.toggle('hidden');
+      });
+      document.getElementById('btn-quit').addEventListener('click', () => {
+        if (confirm('End simulation and view results?')) finishQuiz(true);
+      });
+      document.getElementById('btn-bookmark').addEventListener('click', toggleBookmark);
+
+      // Results actions
+      document.getElementById('btn-res-home').addEventListener('click', () => switchView('view-setup'));
+      document.getElementById('btn-res-stats').addEventListener('click', () => switchView('view-stats'));
+
+      // Bank search/filter
+      document.getElementById('bank-search').addEventListener('input', renderBank);
+      document.getElementById('bank-filter').addEventListener('change', renderBank);
+
+      // Database import
+      document.getElementById('btn-import-paste').addEventListener('click', () => {
+        const statusEl = document.getElementById('import-status');
+        try {
+          let raw = document.getElementById('import-json-text').value.trim();
+          // Strip markdown code fences if copied from chat
+          raw = raw.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+          const parsed = JSON.parse(raw);
+          const { added, updated, skipped } = mergeQuestions(parsed);
+          document.getElementById('import-json-text').value = '';
+          statusEl.style.color = 'var(--success)';
+          statusEl.textContent = `Imported: ${added} new, ${updated} updated${skipped ? `, ${skipped} skipped` : ''}. Total pool: ${questionBank.length}.`;
+        } catch (e) {
+          statusEl.style.color = 'var(--danger)';
+          statusEl.textContent = `JSON Error: ${e.message}`;
+        }
+      });
+
+      document.getElementById('import-json-file').addEventListener('change', (e) => {
+        const statusEl = document.getElementById('import-status');
+        readFileJSON(e.target.files[0], (data) => {
+          const { added, updated } = mergeQuestions(data);
+          statusEl.style.color = 'var(--success)';
+          statusEl.textContent = `File imported: ${added} new, ${updated} updated. Total: ${questionBank.length}.`;
+        });
+        e.target.value = '';
+      });
+
+      document.getElementById('btn-export-backup').addEventListener('click', exportBackup);
+      document.getElementById('import-backup-file').addEventListener('change', (e) => {
+        readFileJSON(e.target.files[0], (data) => {
+          if (Array.isArray(data.questionBank)) {
+            questionBank = data.questionBank;
+            saveQuestions();
+          }
+          if (data.stats && typeof data.stats === 'object') {
+            stats = data.stats;
+            saveStats();
+          }
+          refreshUI();
+          const statusEl = document.getElementById('import-status');
+          statusEl.style.color = 'var(--success)';
+          statusEl.textContent = `Backup restored (${questionBank.length} questions).`;
+        });
+        e.target.value = '';
+      });
+
+      document.getElementById('btn-reset-stats').addEventListener('click', () => {
+        if (confirm('Reset all statistics and session history? Your question bank will remain intact.')) {
+          stats = { answered: {}, sessions: [] };
+          saveStats();
+          refreshUI();
+        }
+      });
+
+      document.getElementById('btn-reset-all').addEventListener('click', () => {
+        if (confirm('Erase ALL imported questions and statistics and restore the 5 starter GDPR questions?')) {
+          questionBank = [...DEFAULT_QUESTIONS];
+          stats = { answered: {}, sessions: [] };
+          saveQuestions();
+          saveStats();
+          refreshUI();
+        }
+      });
+    }
+
+    function switchView(viewId) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.getElementById(viewId).classList.add('active');
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.target === viewId);
+      });
+      if (viewId === 'view-stats') renderStats();
+      if (viewId === 'view-bank') renderBank();
+      window.scrollTo({ top: 0 });
+    }
+
+    function refreshUI() {
+      document.getElementById('pool-badge').textContent = `${questionBank.length} Qs`;
+
+      const domains = [...new Set(questionBank.map(q => q.domain))].sort();
+      const select = document.getElementById('cfg-domain');
+      const prev = select.value;
+      select.innerHTML = '<option value="ALL">All Domains</option>' +
+        domains.map(d => `<option value="${esc(d)}">${esc(d)}</option>`).join('');
+      if (domains.includes(prev)) select.value = prev;
+
+      let totalAtt = 0, totalCorr = 0, mastered = 0;
+      for (const q of questionBank) {
+        const s = stats.answered[q.id];
+        if (s && s.attempts > 0) {
+          totalAtt += s.attempts;
+          totalCorr += s.correct;
+          if (!s.lastWrong) mastered++;
+        }
+      }
+      const acc = totalAtt ? Math.round((totalCorr / totalAtt) * 100) : 0;
+      document.getElementById('home-readiness').textContent = `${acc}%`;
+      document.getElementById('home-mastered').textContent = `${mastered} / ${questionBank.length}`;
+      document.getElementById('home-sessions').textContent = stats.sessions.length;
+    }
+
+    // --- QUIZ ENGINE ---
+    function startQuiz() {
+      const engine = document.getElementById('cfg-engine').value; // 'study' | 'exam'
+      const mode = document.getElementById('cfg-mode').value;
+      const domain = document.getElementById('cfg-domain').value;
+      const count = Math.max(1, parseInt(document.getElementById('cfg-count').value, 10) || 10);
+      const mins = Math.max(0, parseInt(document.getElementById('cfg-time').value, 10) || 0);
+      const shuffleOpts = document.getElementById('cfg-shuffle-opts').checked;
+
+      let pool = domain === 'ALL' ? [...questionBank] : questionBank.filter(q => q.domain === domain);
+      if (mode === 'wrong') pool = pool.filter(q => stats.answered[q.id]?.lastWrong);
+      if (mode === 'bookmarked') pool = pool.filter(q => stats.answered[q.id]?.bookmarked);
+
+      if (pool.length === 0) {
+        alert('No questions match the selected filter/mode.');
+        return;
+      }
+
+      if (mode === 'smart') {
+        pool.sort((a, b) => getPriorityScore(b.id) - getPriorityScore(a.id) + (Math.random() - 0.5) * 0.25);
+      } else {
+        pool.sort(() => Math.random() - 0.5);
+      }
+
+      const selectedItems = pool.slice(0, Math.min(count, pool.length)).map(q => {
+        const mappedOpts = q.options.map((text, origIdx) => ({ text, origIdx }));
+        if (shuffleOpts) mappedOpts.sort(() => Math.random() - 0.5);
+        return {
+          q,
+          opts: mappedOpts,
+          selectedOrigIdx: null,
+          confirmed: false,
+          struck: new Set()
+        };
+      });
+
+      quiz = {
+        active: true,
+        engine,
+        mode,
+        items: selectedItems,
+        index: 0,
+        timerSec: mins * 60,
+        timerInterval: null,
+        startTime: Date.now()
+      };
+
+      document.getElementById('btn-grid-toggle').classList.toggle('hidden', engine !== 'exam');
+      document.getElementById('exam-grid').classList.add('hidden');
+      document.getElementById('exam-nav-row').classList.toggle('hidden', engine !== 'exam');
+
+      if (quiz.timerSec > 0) startTimer();
+      else document.getElementById('quiz-timer').classList.add('hidden');
+
+      switchView('view-quiz');
+      renderQuestion();
+    }
+
+    function getPriorityScore(id) {
+      const s = stats.answered[id];
+      if (!s || s.attempts === 0) return 2.2; // Unseen
+      if (s.lastWrong) return 3.5;            // Recently missed
+      return 1 - (s.correct / s.attempts);    // Lower accuracy first
+    }
+
+    function startTimer() {
+      const el = document.getElementById('quiz-timer');
+      el.classList.remove('hidden', 'urgent');
+      updateTimerDisplay();
+      quiz.timerInterval = setInterval(() => {
+        quiz.timerSec--;
+        updateTimerDisplay();
+        if (quiz.timerSec <= 60) el.classList.add('urgent');
+        if (quiz.timerSec <= 0) {
+          stopTimer();
+          finishQuiz(false);
+        }
+      }, 1000);
+    }
+
+    function stopTimer() {
+      if (quiz && quiz.timerInterval) {
+        clearInterval(quiz.timerInterval);
+        quiz.timerInterval = null;
+      }
+      document.getElementById('quiz-timer').classList.add('hidden');
+    }
+
+    function updateTimerDisplay() {
+      const m = String(Math.floor(quiz.timerSec / 60)).padStart(2, '0');
+      const s = String(quiz.timerSec % 60).padStart(2, '0');
+      document.getElementById('quiz-timer').textContent = `${m}:${s}`;
+    }
+
+    function renderQuestion() {
+      const item = quiz.items[quiz.index];
+      const q = item.q;
+
+      document.getElementById('quiz-progress-text').textContent = `Question ${quiz.index + 1} / ${quiz.items.length}`;
+      document.getElementById('quiz-progress-fill').style.width = `${((quiz.index + 1) / quiz.items.length) * 100}%`;
+
+      document.getElementById('q-domain').textContent = q.domain;
+      document.getElementById('q-id').textContent = q.id;
+
+      const scenEl = document.getElementById('q-scenario');
+      if (q.scenario) {
+        scenEl.textContent = q.scenario;
+        scenEl.classList.remove('hidden');
+      } else {
+        scenEl.classList.add('hidden');
+      }
+
+      document.getElementById('q-text').textContent = q.question;
+      updateBookmarkBtn(q.id);
+
+      const optsEl = document.getElementById('q-options');
+      optsEl.innerHTML = '';
+      const letters = ['A', 'B', 'C', 'D', 'E'];
+
+      item.opts.forEach((opt, displayIdx) => {
+        const row = document.createElement('div');
+        row.className = 'option-row';
+
+        const btn = document.createElement('button');
+        btn.className = 'option-btn';
+        if (item.selectedOrigIdx === opt.origIdx) btn.classList.add('selected');
+        if (item.struck.has(opt.origIdx)) btn.classList.add('struck');
+        if (item.confirmed) {
+          if (opt.origIdx === q.answerIndex) btn.classList.add('correct');
+          else if (item.selectedOrigIdx === opt.origIdx) btn.classList.add('wrong');
+        }
+        btn.innerHTML = `<strong>${letters[displayIdx]}.</strong> ${esc(opt.text)}`;
+        btn.addEventListener('click', () => {
+          if (item.confirmed) return;
+          item.selectedOrigIdx = opt.origIdx;
+          item.struck.delete(opt.origIdx);
+          renderQuestion();
+        });
+
+        const strikeBtn = document.createElement('button');
+        strikeBtn.className = 'strike-btn';
+        strikeBtn.title = 'Eliminate option';
+        strikeBtn.textContent = '✕';
+        strikeBtn.disabled = item.confirmed;
+        strikeBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (item.confirmed) return;
+          if (item.struck.has(opt.origIdx)) item.struck.delete(opt.origIdx);
+          else item.struck.add(opt.origIdx);
+          renderQuestion();
+        });
+
+        row.appendChild(btn);
+        row.appendChild(strikeBtn);
+        optsEl.appendChild(row);
+      });
+
+      const confirmBtn = document.getElementById('btn-confirm');
+      const fbBox = document.getElementById('q-feedback');
+
+      if (quiz.engine === 'study') {
+        confirmBtn.classList.toggle('hidden', item.confirmed);
+        confirmBtn.disabled = item.selectedOrigIdx === null;
+        if (item.confirmed) {
+          const isCorrect = item.selectedOrigIdx === q.answerIndex;
+          fbBox.classList.remove('hidden', 'is-correct', 'is-wrong');
+          fbBox.classList.add(isCorrect ? 'is-correct' : 'is-wrong');
+          document.getElementById('fb-status').textContent = isCorrect ? '✓ Correct' : '✕ Incorrect';
+          document.getElementById('fb-status').style.color = isCorrect ? 'var(--success)' : 'var(--danger)';
+          document.getElementById('fb-ref').textContent = q.reference || 'GDPR';
+          document.getElementById('fb-explanation').textContent = q.explanation;
+          document.getElementById('btn-next').textContent =
+            quiz.index === quiz.items.length - 1 ? 'Finish & View Results' : 'Next Question →';
+        } else {
+          fbBox.classList.add('hidden');
+        }
+      } else {
+        confirmBtn.classList.add('hidden');
+        fbBox.classList.add('hidden');
+        document.getElementById('btn-exam-prev').disabled = quiz.index === 0;
+        document.getElementById('btn-exam-next').textContent =
+          quiz.index === quiz.items.length - 1 ? 'Submit Exam ✓' : 'Next →';
+        renderExamGrid();
+      }
+    }
+
+    function renderExamGrid() {
+      const grid = document.getElementById('exam-grid');
+      grid.innerHTML = '';
+      quiz.items.forEach((it, i) => {
+        const b = document.createElement('button');
+        b.className = 'grid-num';
+        if (it.selectedOrigIdx !== null) b.classList.add('answered');
+        if (stats.answered[it.q.id]?.bookmarked) b.classList.add('flagged');
+        if (i === quiz.index) b.classList.add('current');
+        b.textContent = i + 1;
+        b.addEventListener('click', () => {
+          quiz.index = i;
+          renderQuestion();
+        });
+        grid.appendChild(b);
+      });
+    }
+
+    function confirmStudyAnswer() {
+      const item = quiz.items[quiz.index];
+      if (item.confirmed || item.selectedOrigIdx === null) return;
+      item.confirmed = true;
+      recordAnswer(item.q.id, item.selectedOrigIdx === item.q.answerIndex);
+      renderQuestion();
+    }
+
+    function nextStudyQuestion() {
+      if (quiz.index < quiz.items.length - 1) {
+        quiz.index++;
+        renderQuestion();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else {
+        finishQuiz(false);
+      }
+    }
+
+    function moveExamIndex(delta) {
+      const next = quiz.index + delta;
+      if (next >= 0 && next < quiz.items.length) {
+        quiz.index = next;
+        renderQuestion();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }
+
+    function recordAnswer(id, isCorrect) {
+      if (!stats.answered[id]) {
+        stats.answered[id] = { attempts: 0, correct: 0, lastWrong: false, bookmarked: false };
+      }
+      stats.answered[id].attempts++;
+      if (isCorrect) stats.answered[id].correct++;
+      stats.answered[id].lastWrong = !isCorrect;
+      saveStats();
+    }
+
+    function finishQuiz(early) {
+      stopTimer();
+      quiz.active = false;
+
+      let evaluated = [];
+      if (quiz.engine === 'study') {
+        evaluated = quiz.items.filter(it => it.confirmed);
+      } else {
+        evaluated = quiz.items;
+        evaluated.forEach(it => {
+          const ok = it.selectedOrigIdx === it.q.answerIndex;
+          recordAnswer(it.q.id, ok);
+        });
+      }
+
+      const total = evaluated.length;
+      if (total === 0) {
+        refreshUI();
+        switchView('view-setup');
+        return;
+      }
+
+      const correct = evaluated.filter(it => it.selectedOrigIdx === it.q.answerIndex).length;
+      const pct = Math.round((correct / total) * 100);
+      const elapsedSec = Math.max(1, Math.round((Date.now() - quiz.startTime) / 1000));
+      const pace = Math.round(elapsedSec / total);
+
+      stats.sessions.unshift({
+        date: new Date().toLocaleDateString(),
+        score: correct,
+        total,
+        pct,
+        mode: `${quiz.engine}/${quiz.mode}`
+      });
+      stats.sessions = stats.sessions.slice(0, 40);
+      saveStats();
+      refreshUI();
+
+      // Render Results View
+      const passed = pct >= 75;
+      const banner = document.getElementById('res-banner');
+      banner.className = `result-banner ${passed ? 'pass' : 'fail'}`;
+      document.getElementById('res-verdict').textContent = passed ? 'PASS THRESHOLD MET (≥ 75%)' : 'BELOW PASS THRESHOLD (< 75%)';
+      document.getElementById('res-score').textContent = `${pct}%`;
+      document.getElementById('res-sub').textContent = `${correct} correct out of ${total} questions`;
+      document.getElementById('res-pace').textContent = `${pace}s / Q`;
+
+      // Show mistakes first, then correct
+      const sorted = [...evaluated].sort((a, b) => {
+        const aOk = a.selectedOrigIdx === a.q.answerIndex ? 1 : 0;
+        const bOk = b.selectedOrigIdx === b.q.answerIndex ? 1 : 0;
+        return aOk - bOk;
+      });
+
+      document.getElementById('res-review-list').innerHTML = sorted.map(it => {
+        const ok = it.selectedOrigIdx === it.q.answerIndex;
+        const chosenText = it.selectedOrigIdx !== null ? it.q.options[it.selectedOrigIdx] : 'Unanswered';
+        const rightText = it.q.options[it.q.answerIndex];
+        return `
+          <div class="review-item ${ok ? 'rev-correct' : 'rev-wrong'}">
+            <div class="review-meta">
+              <span>${esc(it.q.id)} · ${ok ? '✓ Correct' : '✕ Missed'}</span>
+              <span class="ref-badge">${esc(it.q.reference)}</span>
+            </div>
+            <strong>${esc(it.q.question)}</strong>
+            <div class="review-ans">
+              ${!ok ? `<div style="color:var(--danger); margin-bottom:4px;">Your answer: ${esc(chosenText)}</div>` : ''}
+              <div style="color:var(--success); margin-bottom:4px;">Correct: ${esc(rightText)}</div>
+              <div>${esc(it.q.explanation)}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      switchView('view-results');
+    }
+
+    function toggleBookmark() {
+      const q = quiz.items[quiz.index].q;
+      if (!stats.answered[q.id]) {
+        stats.answered[q.id] = { attempts: 0, correct: 0, lastWrong: false, bookmarked: false };
+      }
+      stats.answered[q.id].bookmarked = !stats.answered[q.id].bookmarked;
+      saveStats();
+      updateBookmarkBtn(q.id);
+      if (quiz.engine === 'exam') renderExamGrid();
+    }
+
+    function updateBookmarkBtn(id) {
+      document.getElementById('btn-bookmark').textContent = stats.answered[id]?.bookmarked ? '★' : '☆';
+    }
+
+    // --- PASSIVE REVIEW BANK ---
+    function renderBank() {
+      const term = document.getElementById('bank-search').value.trim().toLowerCase();
+      const filter = document.getElementById('bank-filter').value;
+
+      let list = questionBank.filter(q => {
+        if (filter === 'wrong' && !stats.answered[q.id]?.lastWrong) return false;
+        if (filter === 'bookmarked' && !stats.answered[q.id]?.bookmarked) return false;
+        if (!term) return true;
+        const hay = `${q.id} ${q.domain} ${q.scenario} ${q.question} ${q.explanation} ${q.reference}`.toLowerCase();
+        return hay.includes(term);
+      });
+
+      const container = document.getElementById('bank-list');
+      if (list.length === 0) {
+        container.innerHTML = '<div class="card"><p class="helper-text" style="margin:0;">No questions match your search/filter.</p></div>';
+        return;
+      }
+
+      container.innerHTML = list.slice(0, 100).map(q => `
+        <details class="card" style="padding:13px;">
+          <summary style="cursor:pointer; list-style:none;">
+            <div class="review-meta">
+              <span>${esc(q.id)} · ${esc(q.domain)}</span>
+              <span class="ref-badge">${esc(q.reference)}</span>
+            </div>
+            <strong style="font-size:0.92rem; line-height:1.4;">${esc(q.question)}</strong>
+          </summary>
+          <div class="review-ans" style="margin-top:10px; font-size:0.86rem; line-height:1.45;">
+            ${q.scenario ? `<p style="color:#94a3b8; margin-bottom:8px;"><em>${esc(q.scenario)}</em></p>` : ''}
+            <p style="color:var(--success); margin-bottom:6px;"><strong>Answer:</strong> ${esc(q.options[q.answerIndex])}</p>
+            <p>${esc(q.explanation)}</p>
+          </div>
+        </details>
+      `).join('');
+    }
+
+    // --- ANALYTICS ---
+    function renderStats() {
+      let totalAtt = 0, totalCorr = 0, seenCount = 0;
+      const domainMap = {};
+
+      for (const q of questionBank) {
+        if (!domainMap[q.domain]) domainMap[q.domain] = { att: 0, corr: 0 };
+        const s = stats.answered[q.id];
+        if (s && s.attempts > 0) {
+          seenCount++;
+          totalAtt += s.attempts;
+          totalCorr += s.correct;
+          domainMap[q.domain].att += s.attempts;
+          domainMap[q.domain].corr += s.correct;
+        }
+      }
+
+      const acc = totalAtt ? Math.round((totalCorr / totalAtt) * 100) : 0;
+      const seenPct = questionBank.length ? Math.round((seenCount / questionBank.length) * 100) : 0;
+
+      document.getElementById('st-accuracy').textContent = `${acc}%`;
+      document.getElementById('st-total').textContent = totalAtt;
+      document.getElementById('st-seen').textContent = `${seenPct}%`;
+
+      document.getElementById('domain-stats-list').innerHTML = Object.entries(domainMap).map(([dom, d]) => {
+        const p = d.att ? Math.round((d.corr / d.att) * 100) : 0;
+        const color = p >= 75 ? 'var(--success)' : p >= 50 ? 'var(--warning)' : 'var(--danger)';
+        return `
+          <div class="domain-row">
+            <div class="domain-row-top">
+              <span>${esc(dom)}</span>
+              <strong>${d.att ? p + '%' : '—'} (${d.corr}/${d.att})</strong>
+            </div>
+            <div class="domain-bar-bg">
+              <div class="domain-bar-fill" style="width:${p}%; background:${color}"></div>
+            </div>
+          </div>
+        `;
+      }).join('') || '<p class="helper-text">No data yet.</p>';
+
+      document.getElementById('session-history-list').innerHTML = stats.sessions.map(s => `
+        <div class="history-item">
+          <span>${esc(s.date)} · <em>${esc(s.mode)}</em></span>
+          <strong style="color:${s.pct >= 75 ? 'var(--success)' : 'var(--danger)'}">${s.score}/${s.total} (${s.pct}%)</strong>
+        </div>
+      `).join('') || '<p class="helper-text">Complete a simulation to track your progress.</p>';
+    }
+
+    // --- FILE & BACKUP HELPERS ---
+    function readFileJSON(file, cb) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try { cb(JSON.parse(reader.result)); }
+        catch (e) { alert(`Invalid JSON file: ${e.message}`); }
+      };
+      reader.readAsText(file);
+    }
+
+    function exportBackup() {
+      const payload = JSON.stringify({ questionBank, stats }, null, 2);
+      const blob = new Blob([payload], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `cippe-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+    }
+  </script>
+</body>
+</html>
